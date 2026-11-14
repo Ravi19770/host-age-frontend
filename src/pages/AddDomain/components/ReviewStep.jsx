@@ -1,8 +1,13 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Globe, ArrowRight } from "lucide-react";
+
 import {
   normalizeDomain,
   validateDomain,
 } from "../utils/domainValidation";
+
+const API_URL = process.env.REACT_APP_API_URL;
 
 export default function DomainStep({
   domain,
@@ -11,12 +16,14 @@ export default function DomainStep({
   setError,
   onNext,
 }) {
-  const handleContinue = () => {
-    const normalized =
-      normalizeDomain(domain);
+  const navigate = useNavigate();
+  const [checkingPlan, setCheckingPlan] = useState(false);
 
-    const validationError =
-      validateDomain(normalized);
+  const handleContinue = async () => {
+    if (checkingPlan) return;
+
+    const normalized = normalizeDomain(domain);
+    const validationError = validateDomain(normalized);
 
     if (validationError) {
       setError(validationError);
@@ -24,9 +31,59 @@ export default function DomainStep({
     }
 
     setError("");
-    setDomain(normalized);
+    setCheckingPlan(true);
 
-    onNext(normalized);
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setError("Please log in to continue.");
+        return;
+      }
+
+      // Verify subscription with the authenticated backend.
+      const response = await fetch(
+        `${API_URL}/api/subscription/status`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to verify your subscription.");
+      }
+
+      const result = await response.json();
+
+      // These fields must match your backend response.
+      const isPaidAndActive =
+        result.status === "active" &&
+        result.paymentStatus === "paid";
+
+      if (!isPaidAndActive) {
+        navigate("/domain/billing", {
+          state: {
+            domain: normalized,
+            returnTo: "/dashboard/add-domain",
+          },
+        });
+        return;
+      }
+
+      setDomain(normalized);
+      onNext(normalized);
+    } catch (err) {
+      console.error("Subscription verification failed:", err);
+      setError(
+        "Unable to verify your plan. Please try again."
+      );
+    } finally {
+      setCheckingPlan(false);
+    }
   };
 
   return (
@@ -52,15 +109,11 @@ export default function DomainStep({
         </label>
 
         <div
-          className={`
-            flex items-center rounded-xl border
-            bg-white dark:bg-slate-950
-            ${
-              error
-                ? "border-red-500"
-                : "border-slate-300 dark:border-slate-700"
-            }
-          `}
+          className={`flex items-center rounded-xl border bg-white dark:bg-slate-950 ${
+            error
+              ? "border-red-500"
+              : "border-slate-300 dark:border-slate-700"
+          }`}
         >
           <span className="pl-4 text-slate-400">
             https://
@@ -69,12 +122,10 @@ export default function DomainStep({
           <input
             type="text"
             value={domain}
+            disabled={checkingPlan}
             onChange={(e) => {
               setDomain(e.target.value);
-
-              if (error) {
-                setError("");
-              }
+              if (error) setError("");
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -82,7 +133,7 @@ export default function DomainStep({
               }
             }}
             placeholder="example.com"
-            className="w-full bg-transparent px-3 py-4 text-slate-900 outline-none dark:text-white"
+            className="w-full bg-transparent px-3 py-4 text-slate-900 outline-none disabled:opacity-60 dark:text-white"
           />
         </div>
 
@@ -100,10 +151,11 @@ export default function DomainStep({
       <button
         type="button"
         onClick={handleContinue}
-        className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-700"
+        disabled={checkingPlan}
+        className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Continue
-        <ArrowRight size={18} />
+        {checkingPlan ? "Checking plan..." : "Continue"}
+        {!checkingPlan && <ArrowRight size={18} />}
       </button>
     </div>
   );

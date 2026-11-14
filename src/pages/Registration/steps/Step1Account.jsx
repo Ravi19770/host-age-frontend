@@ -327,21 +327,39 @@ const Step1Account = ({ data, setData, nextStep }) => {
           )}
 
           {/* Full Name */}
-          <div>
-            <Label htmlFor="name">
-              Full Name
-            </Label>
 
-            <Input
-              id="name"
-              placeholder="John Doe"
-              value={formData.name}
-              onChange={(e) =>
-                handleInputChange("name", e.target.value)
-              }
-              className="mt-2"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="firstName">
+                First Name
+              </Label>
+              <Input
+                id="firstName"
+                placeholder="Enter your first name"
+                value={formData.firstName}
+                onChange={(e) =>
+                  handleInputChange("firstName", e.target.value)
+                }
+                className="mt-2"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="lastName">
+                Last Name (Surname)
+              </Label>
+              <Input
+                id="lastName"
+                placeholder="Enter your last name"
+                value={formData.lastName}
+                onChange={(e) =>
+                  handleInputChange("lastName", e.target.value)
+                }
+                className="mt-2"
+              />
+            </div>
           </div>
+
 
           {/* Email */}
           <div>
@@ -418,31 +436,46 @@ const Step1Account = ({ data, setData, nextStep }) => {
           </div>
 
           {/* Phone */}
-          <div>
 
+          <div>
             <Label htmlFor="phone">
               Phone Number
             </Label>
 
-            <Input
-              id="phone"
-              type="tel"
-              placeholder="9876543210"
-              value={formData.phone}
-              className="mt-2"
-              onChange={(e) =>
-                handleInputChange(
-                  "phone",
-                  e.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, 10)
-                )
-              }
-            />
+            <div className="flex gap-2 mt-2">
+              <select
+                value={formData.countryCode || "+91"}
+                onChange={(e) =>
+                  handleInputChange("countryCode", e.target.value)
+                }
+                className="w-28 rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="+91">🇮🇳 +91</option>
+                <option value="+1">🇺🇸 +1</option>
+                <option value="+44">🇬🇧 +44</option>
+                <option value="+971">🇦🇪 +971</option>
+                <option value="+61">🇦🇺 +61</option>
+                <option value="+65">🇸🇬 +65</option>
+              </select>
 
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="Enter phone number"
+                value={formData.phone}
+                className="flex-1"
+                onChange={(e) =>
+                  handleInputChange(
+                    "phone",
+                    e.target.value.replace(/\D/g, "").slice(0, 10)
+                  )
+                }
+              />
+            </div>
           </div>
 
-          {/* Password */}
+
+
           {/* Password */}
           <div>
             <Label htmlFor="password">Password</Label>

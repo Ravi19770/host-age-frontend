@@ -67,6 +67,21 @@ const Billing = () => {
     } = useTermsAcceptance();
     const gstRate = 18;
 
+    const getCountryCode = (country) => {
+        const value = String(country || "").trim().toLowerCase();
+
+        if (value === "india") return "IN";
+
+        // Add more country-name mappings if needed.
+        return value.toUpperCase();
+    };
+
+    const currency = getCountryCode(formData.country) === "IN"
+        ? "INR"
+        : "USD";
+
+    const currencySymbol = currency === "INR" ? "₹" : "$";
+
     const subtotal = hasValidPlan ? planPrice : 0;
 
     const taxableAmount = Math.max(subtotal - discount, 0);
@@ -127,55 +142,44 @@ const Billing = () => {
 
         try {
             setLoading(true);
-           
+
+            const idempotencyKey = crypto.randomUUID();
+
             const res = await fetch(`${PAYMENT_API}/api/payment/create-order`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
+                    Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    "Idempotency-Key": idempotencyKey,
                 },
                 body: JSON.stringify({
-
-                    amount: total,
-
-                    planId: selectedPlan.id,
-
                     plan: selectedPlan.title,
-
-                    billingCycle: selectedPlan.billing,
-
+                    currency,
+                    customerName: formData.fullName,
+                    email: formData.email,
                     domain: selectedDomain,
-
-                    billing: formData,
-
-                    coupon,
-
+                    billing: {
+                        ...formData,
+                        countryCode: getCountryCode(formData.country),
+                    },
                 }),
             });
 
             const data = await res.json();
 
-            if (!window.Razorpay) {
-                alert("Razorpay SDK not loaded");
-                setLoading(false);
-                return;
+            if (!res.ok || !data.success || !data.order) {
+                throw new Error(data.message || "Unable to create payment order");
             }
 
             const options = {
-                key: process.env.REACT_APP_RAZORPAY_KEY,
-
+                key: process.env.REACT_APP_RAZORPAY_KEY_ID,
                 amount: data.order.amount,
-
-                currency: "INR",
-
+                currency: data.order.currency,
                 order_id: data.order.id,
-
                 name: "Host-Age",
-
                 description: `${selectedPlan.title}`,
-
                 image: "/Host-age3.png",
-                
+
                 prefill: {
                     name: formData.fullName,
                     email: formData.email,
@@ -187,50 +191,35 @@ const Billing = () => {
                 },
 
                 handler: async function (response) {
+                    try {
+                        const verify = await fetch(
+                            `${PAYMENT_API}/api/payment/verify`,
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    Authorization: `Bearer ${localStorage.getItem("token")}`,
+                                },
+                                body: JSON.stringify({
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                }),
+                            }
+                        );
 
-                    const verify = await fetch(
-                        `${API_URL}/api/payment/verify`,
-                        {
+                        const result = await verify.json();
 
-                            method: "POST",
-
-                            headers: {
-
-                                "Content-Type": "application/json",
-
-                                Authorization: `Bearer ${localStorage.getItem("token")}`
-
-                            },
-
-                            body: JSON.stringify({
-
-                                razorpay_payment_id:
-                                    response.razorpay_payment_id,
-
-                                razorpay_order_id:
-                                    response.razorpay_order_id,
-
-                                razorpay_signature:
-                                    response.razorpay_signature
-
-                            })
-
+                        if (!verify.ok || !result.success) {
+                            throw new Error(
+                                result.message || "Payment verification failed"
+                            );
                         }
 
-                    );
-
-                    const result = await verify.json();
-
-                    if (!result.success) {
-
-                        alert("Payment Verification Failed");
-
-                        return;
-
+                        navigate(`/payment-success/${result.payment.paymentId}`);
+                    } catch (error) {
+                        alert(error.message || "Payment verification failed");
                     }
-
-                    navigate(`/payment-success/${result.payment._id}`);
-
                 },
             };
 
@@ -630,8 +619,8 @@ const Billing = () => {
                                     Hosting Price
                                 </span>
 
-                                <span>
-                                    {hasValidPlan ? `₹${subtotal.toFixed(2)}` : "Select a plan"}
+                                <span className="text-blue-700">
+                                    {currencySymbol}{total.toFixed(2)}
                                 </span>
 
                             </div>

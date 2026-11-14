@@ -105,10 +105,10 @@ export function validateZipFile(file) {
     return "Only ZIP files are allowed.";
   }
 
-  const maxSize = 50 * 1024 * 1024;
+  const maxSize = 1024 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    return "ZIP file must be smaller than 50 MB.";
+    return "ZIP file must be smaller than  1 GB.";
   }
 
   return null;

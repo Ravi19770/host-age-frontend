@@ -109,7 +109,7 @@ export default function AddDomainPage() {
 
     const [urlError, setUrlError] = useState("");
     const [githubError, setGithubError] = useState("");
-        // =========================================================
+    // =========================================================
     // FILE UPLOAD
     // =========================================================
 
@@ -136,13 +136,11 @@ export default function AddDomainPage() {
             return;
         }
 
-        // 50 MB
-        const MAX_SIZE = 50 * 1024 * 1024;
+        //  1 GB
+        const MAX_SIZE = 1024 * 1024 * 1024; // 1GB
 
         if (file.size > MAX_SIZE) {
-            setError(
-                "File size must be less than 50MB."
-            );
+            setError("File size must be less than 1GB.");
 
             setWebsiteFile(null);
             setFiles([]);
@@ -228,494 +226,494 @@ export default function AddDomainPage() {
     };
 
     // ============================================================
-// DOMAIN HELPERS
-// ============================================================
+    // DOMAIN HELPERS
+    // ============================================================
 
-const addDomainField = () => {
-    setDomains((prev) => [...prev, ""]);
-};
+    const addDomainField = () => {
+        setDomains((prev) => [...prev, ""]);
+    };
 
-const removeDomainField = (index) => {
-    setDomains((prev) =>
-        prev.filter((_, i) => i !== index)
+    const removeDomainField = (index) => {
+        setDomains((prev) =>
+            prev.filter((_, i) => i !== index)
+        );
+    };
+
+    const updateDomain = (index, value) => {
+        setDomains((prev) => {
+            const updated = [...prev];
+            updated[index] = value;
+            return updated;
+        });
+    };
+
+
+    // ============================================================
+    // EMAIL COUNTERS
+    // ============================================================
+
+    const usedEmailAccounts = businessEmails.length;
+
+    const remainingEmailAccounts = Math.max(
+        includedEmailAccounts - usedEmailAccounts,
+        0
     );
-};
-
-const updateDomain = (index, value) => {
-    setDomains((prev) => {
-        const updated = [...prev];
-        updated[index] = value;
-        return updated;
-    });
-};
 
 
-// ============================================================
-// EMAIL COUNTERS
-// ============================================================
+    // ============================================================
+    // REMOVE EMAIL REQUEST
+    // ============================================================
 
-const usedEmailAccounts = businessEmails.length;
-
-const remainingEmailAccounts = Math.max(
-    includedEmailAccounts - usedEmailAccounts,
-    0
-);
-
-
-// ============================================================
-// REMOVE EMAIL REQUEST
-// ============================================================
-
-const removeBusinessEmail = (index) => {
-    setBusinessEmails((prev) =>
-        prev.filter((_, i) => i !== index)
-    );
-};
-
-
-// ============================================================
-// ADD EMAIL REQUEST
-// ============================================================
-
-const handleAddEmailRequest = () => {
-    setEmailRequestError("");
-
-    const username =
-        emailRequest.username.trim().toLowerCase();
-
-    if (!username) {
-        setEmailRequestError(
-            "Please enter an email username."
+    const removeBusinessEmail = (index) => {
+        setBusinessEmails((prev) =>
+            prev.filter((_, i) => i !== index)
         );
-        return;
-    }
-
-    if (!/^[a-z0-9._-]+$/.test(username)) {
-        setEmailRequestError(
-            "Only letters, numbers, dots, hyphens and underscores are allowed."
-        );
-        return;
-    }
-
-    if (
-        username.startsWith(".") ||
-        username.endsWith(".")
-    ) {
-        setEmailRequestError(
-            "Email username cannot start or end with a dot."
-        );
-        return;
-    }
-
-    const reservedUsernames = [
-        "root",
-        "postmaster",
-        "mailer-daemon",
-        "abuse",
-        "webmaster",
-    ];
-
-    if (
-        reservedUsernames.includes(username)
-    ) {
-        setEmailRequestError(
-            "This email username cannot be used."
-        );
-        return;
-    }
-
-    if (
-        businessEmails.length >=
-        includedEmailAccounts
-    ) {
-        setEmailRequestError(
-            `Your plan includes only ${includedEmailAccounts} email accounts.`
-        );
-        return;
-    }
-
-    const alreadyExists =
-        businessEmails.some(
-            (email) =>
-                email.username.toLowerCase() ===
-                username
-        );
-
-    if (alreadyExists) {
-        setEmailRequestError(
-            "This email account has already been requested."
-        );
-        return;
-    }
-
-    setBusinessEmails((prev) => [
-        ...prev,
-        {
-            username,
-            quota:
-                Number(emailRequest.quota) || 5,
-            purpose:
-                emailRequest.purpose.trim(),
-            status: "pending",
-        },
-    ]);
-
-    setEmailRequest({
-        username: "",
-        quota: "5",
-        purpose: "",
-    });
-};
+    };
 
 
-// ============================================================
-// MAIN SUBMIT
-// ============================================================
+    // ============================================================
+    // ADD EMAIL REQUEST
+    // ============================================================
 
-const handleStep2Submit = async (e) => {
-    e.preventDefault();
+    const handleAddEmailRequest = () => {
+        setEmailRequestError("");
 
-    setError("");
-    setEmailRequestError("");
+        const username =
+            emailRequest.username.trim().toLowerCase();
 
-    const token =
-        localStorage.getItem("token");
-
-    if (!token) {
-        setError(
-            "Authentication failed. Please login again."
-        );
-
-        navigate("/login");
-        return;
-    }
-
-
-    // --------------------------------------------------------
-    // DOMAIN
-    // --------------------------------------------------------
-
-    const cleanDomains = domains
-        .map((domain) =>
-            domain.trim().toLowerCase()
-        )
-        .filter(Boolean);
-
-    if (cleanDomains.length === 0) {
-        setError(
-            "Please enter at least one domain."
-        );
-        return;
-    }
-
-    const domainRegex =
-        /^(?!-)(?:[a-z0-9-]{1,63}\.)+[a-z]{2,}$/i;
-
-    const invalidDomain =
-        cleanDomains.find(
-            (domain) =>
-                !domainRegex.test(domain)
-        );
-
-    if (invalidDomain) {
-        setError(
-            `Invalid domain: ${invalidDomain}`
-        );
-        return;
-    }
-
-
-    // --------------------------------------------------------
-    // WEBSITE SOURCE
-    // --------------------------------------------------------
-
-    if (!websiteSource) {
-        setError(
-            "Please select Website Source."
-        );
-        return;
-    }
-
-    if (
-        websiteSource === "upload" &&
-        !websiteFile
-    ) {
-        setError(
-            "Please upload your website ZIP file."
-        );
-        return;
-    }
-
-    if (
-        websiteSource === "url"
-    ) {
-        if (!websiteUrl.trim()) {
-            setError(
-                "Please enter your website URL."
+        if (!username) {
+            setEmailRequestError(
+                "Please enter an email username."
             );
             return;
         }
 
-        if (urlError) {
-            setError(
-                "Please fix the website URL."
+        if (!/^[a-z0-9._-]+$/.test(username)) {
+            setEmailRequestError(
+                "Only letters, numbers, dots, hyphens and underscores are allowed."
             );
             return;
         }
-    }
-
-    if (
-        websiteSource === "github"
-    ) {
-        if (!githubUrl.trim()) {
-            setError(
-                "Please enter your GitHub repository URL."
-            );
-            return;
-        }
-
-        if (githubError) {
-            setError(
-                "Please fix the GitHub URL."
-            );
-            return;
-        }
-    }
-
-
-    // --------------------------------------------------------
-    // PAGES
-    // --------------------------------------------------------
-
-    if (
-        !pages ||
-        Number(pages) <= 0
-    ) {
-        setError(
-            "Please enter a valid number of pages."
-        );
-        return;
-    }
-
-
-    // --------------------------------------------------------
-    // TERMS
-    // --------------------------------------------------------
-
-    if (!modalTermsChecked) {
-        setError(
-            "Please accept Terms & Conditions."
-        );
-        return;
-    }
-
-
-    // --------------------------------------------------------
-    // EMAIL REQUESTS
-    // --------------------------------------------------------
-
-    const validBusinessEmails =
-        businessEmails
-            .filter(
-                (item) =>
-                    item.username &&
-                    item.username.trim()
-            )
-            .map((item) => ({
-                username:
-                    item.username
-                        .trim()
-                        .toLowerCase(),
-
-                email:
-                    `${item.username
-                        .trim()
-                        .toLowerCase()}@${cleanDomains[0]}`,
-
-                quota:
-                    Number(item.quota) || 5,
-
-                purpose:
-                    item.purpose?.trim() || "",
-
-                status: "pending",
-            }));
-
-    if (
-        validBusinessEmails.length >
-        includedEmailAccounts
-    ) {
-        setError(
-            `You can request a maximum of ${includedEmailAccounts} email accounts.`
-        );
-        return;
-    }
-
-
-    // --------------------------------------------------------
-    // FORM DATA
-    // --------------------------------------------------------
-
-    const formData = new FormData();
-
-    formData.append(
-        "domain",
-        cleanDomains[0]
-    );
-
-    formData.append(
-        "domains",
-        JSON.stringify(cleanDomains)
-    );
-
-    formData.append(
-        "businessEmails",
-        JSON.stringify(
-            validBusinessEmails
-        )
-    );
-
-    formData.append(
-        "websiteSource",
-        websiteSource
-    );
-
-    formData.append(
-        "pages",
-        String(pages)
-    );
-
-    formData.append(
-        "termsAccepted",
-        String(modalTermsChecked)
-    );
-
-    if (selectedPlan) {
-        formData.append(
-            "plan",
-            JSON.stringify(selectedPlan)
-        );
-    }
-
-    if (
-        websiteSource === "url"
-    ) {
-        formData.append(
-            "websiteUrl",
-            websiteUrl.trim()
-        );
-    }
-
-    if (
-        websiteSource === "github"
-    ) {
-        formData.append(
-            "githubUrl",
-            githubUrl.trim()
-        );
-    }
-
-    if (
-        websiteSource === "upload" &&
-        websiteFile
-    ) {
-        formData.append(
-            "websiteFile",
-            websiteFile
-        );
-    }
-
-
-    // --------------------------------------------------------
-    // API
-    // --------------------------------------------------------
-
-    console.log(
-        "========== ADD DOMAIN =========="
-    );
-
-    for (
-        const pair of formData.entries()
-    ) {
-        console.log(
-            pair[0],
-            pair[1]
-        );
-    }
-
-    setLoading(true);
-
-    try {
-        const response =
-            await axios.post(
-                `${API_URL}/api/domains/upload`,
-                formData,
-                {
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`,
-                    },
-                }
-            );
-
-        console.log(
-            "API Response:",
-            response.data
-        );
 
         if (
-            !response.data?.success
+            username.startsWith(".") ||
+            username.endsWith(".")
         ) {
-            setError(
-                response.data?.message ||
-                "Domain upload failed."
+            setEmailRequestError(
+                "Email username cannot start or end with a dot."
             );
-
             return;
         }
 
-        localStorage.setItem(
+        const reservedUsernames = [
+            "root",
+            "postmaster",
+            "mailer-daemon",
+            "abuse",
+            "webmaster",
+        ];
+
+        if (
+            reservedUsernames.includes(username)
+        ) {
+            setEmailRequestError(
+                "This email username cannot be used."
+            );
+            return;
+        }
+
+        if (
+            businessEmails.length >=
+            includedEmailAccounts
+        ) {
+            setEmailRequestError(
+                `Your plan includes only ${includedEmailAccounts} email accounts.`
+            );
+            return;
+        }
+
+        const alreadyExists =
+            businessEmails.some(
+                (email) =>
+                    email.username.toLowerCase() ===
+                    username
+            );
+
+        if (alreadyExists) {
+            setEmailRequestError(
+                "This email account has already been requested."
+            );
+            return;
+        }
+
+        setBusinessEmails((prev) => [
+            ...prev,
+            {
+                username,
+                quota:
+                    Number(emailRequest.quota) || 5,
+                purpose:
+                    emailRequest.purpose.trim(),
+                status: "pending",
+            },
+        ]);
+
+        setEmailRequest({
+            username: "",
+            quota: "5",
+            purpose: "",
+        });
+    };
+
+
+    // ============================================================
+    // MAIN SUBMIT
+    // ============================================================
+
+    const handleStep2Submit = async (e) => {
+        e.preventDefault();
+
+        setError("");
+        setEmailRequestError("");
+
+        const token =
+            localStorage.getItem("token");
+
+        if (!token) {
+            setError(
+                "Authentication failed. Please login again."
+            );
+
+            navigate("/login");
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // DOMAIN
+        // --------------------------------------------------------
+
+        const cleanDomains = domains
+            .map((domain) =>
+                domain.trim().toLowerCase()
+            )
+            .filter(Boolean);
+
+        if (cleanDomains.length === 0) {
+            setError(
+                "Please enter at least one domain."
+            );
+            return;
+        }
+
+        const domainRegex =
+            /^(?!-)(?:[a-z0-9-]{1,63}\.)+[a-z]{2,}$/i;
+
+        const invalidDomain =
+            cleanDomains.find(
+                (domain) =>
+                    !domainRegex.test(domain)
+            );
+
+        if (invalidDomain) {
+            setError(
+                `Invalid domain: ${invalidDomain}`
+            );
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // WEBSITE SOURCE
+        // --------------------------------------------------------
+
+        if (!websiteSource) {
+            setError(
+                "Please select Website Source."
+            );
+            return;
+        }
+
+        if (
+            websiteSource === "upload" &&
+            !websiteFile
+        ) {
+            setError(
+                "Please upload your website ZIP file."
+            );
+            return;
+        }
+
+        if (
+            websiteSource === "url"
+        ) {
+            if (!websiteUrl.trim()) {
+                setError(
+                    "Please enter your website URL."
+                );
+                return;
+            }
+
+            if (urlError) {
+                setError(
+                    "Please fix the website URL."
+                );
+                return;
+            }
+        }
+
+        if (
+            websiteSource === "github"
+        ) {
+            if (!githubUrl.trim()) {
+                setError(
+                    "Please enter your GitHub repository URL."
+                );
+                return;
+            }
+
+            if (githubError) {
+                setError(
+                    "Please fix the GitHub URL."
+                );
+                return;
+            }
+        }
+
+
+        // --------------------------------------------------------
+        // PAGES
+        // --------------------------------------------------------
+
+        if (
+            !pages ||
+            Number(pages) <= 0
+        ) {
+            setError(
+                "Please enter a valid number of pages."
+            );
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // TERMS
+        // --------------------------------------------------------
+
+        if (!modalTermsChecked) {
+            setError(
+                "Please accept Terms & Conditions."
+            );
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // EMAIL REQUESTS
+        // --------------------------------------------------------
+
+        const validBusinessEmails =
+            businessEmails
+                .filter(
+                    (item) =>
+                        item.username &&
+                        item.username.trim()
+                )
+                .map((item) => ({
+                    username:
+                        item.username
+                            .trim()
+                            .toLowerCase(),
+
+                    email:
+                        `${item.username
+                            .trim()
+                            .toLowerCase()}@${cleanDomains[0]}`,
+
+                    quota:
+                        Number(item.quota) || 5,
+
+                    purpose:
+                        item.purpose?.trim() || "",
+
+                    status: "pending",
+                }));
+
+        if (
+            validBusinessEmails.length >
+            includedEmailAccounts
+        ) {
+            setError(
+                `You can request a maximum of ${includedEmailAccounts} email accounts.`
+            );
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // FORM DATA
+        // --------------------------------------------------------
+
+        const formData = new FormData();
+
+        formData.append(
             "domain",
             cleanDomains[0]
         );
 
-        navigate(
-            "/domain/billing",
-            {
-                state: {
-                    plan: selectedPlan,
-                    domain:
-                        cleanDomains[0],
-                    domains:
-                        cleanDomains,
-                    businessEmails:
-                        validBusinessEmails,
-                    websiteSource,
-                    pages:
-                        Number(pages),
-                },
+        formData.append(
+            "domains",
+            JSON.stringify(cleanDomains)
+        );
+
+        formData.append(
+            "businessEmails",
+            JSON.stringify(
+                validBusinessEmails
+            )
+        );
+
+        formData.append(
+            "websiteSource",
+            websiteSource
+        );
+
+        formData.append(
+            "pages",
+            String(pages)
+        );
+
+        formData.append(
+            "termsAccepted",
+            String(modalTermsChecked)
+        );
+
+        if (selectedPlan) {
+            formData.append(
+                "plan",
+                JSON.stringify(selectedPlan)
+            );
+        }
+
+        if (
+            websiteSource === "url"
+        ) {
+            formData.append(
+                "websiteUrl",
+                websiteUrl.trim()
+            );
+        }
+
+        if (
+            websiteSource === "github"
+        ) {
+            formData.append(
+                "githubUrl",
+                githubUrl.trim()
+            );
+        }
+
+        if (
+            websiteSource === "upload" &&
+            websiteFile
+        ) {
+            formData.append(
+                "websiteFile",
+                websiteFile
+            );
+        }
+
+
+        // --------------------------------------------------------
+        // API
+        // --------------------------------------------------------
+
+        console.log(
+            "========== ADD DOMAIN =========="
+        );
+
+        for (
+            const pair of formData.entries()
+        ) {
+            console.log(
+                pair[0],
+                pair[1]
+            );
+        }
+
+        setLoading(true);
+
+        try {
+            const response =
+                await axios.post(
+                    `${API_URL}/api/domains/upload`,
+                    formData,
+                    {
+                        headers: {
+                            Authorization:
+                                `Bearer ${token}`,
+                        },
+                    }
+                );
+
+            console.log(
+                "API Response:",
+                response.data
+            );
+
+            if (
+                !response.data?.success
+            ) {
+                setError(
+                    response.data?.message ||
+                    "Domain upload failed."
+                );
+
+                return;
             }
-        );
 
-    } catch (err) {
-        console.error(
-            "UPLOAD ERROR:",
-            err
-        );
+            localStorage.setItem(
+                "domain",
+                cleanDomains[0]
+            );
 
-        const message =
-            err.response?.data?.message ||
-            err.response?.data?.error ||
-            err.message ||
-            "Upload failed.";
+            navigate(
+                "/domain/billing",
+                {
+                    state: {
+                        plan: selectedPlan,
+                        domain:
+                            cleanDomains[0],
+                        domains:
+                            cleanDomains,
+                        businessEmails:
+                            validBusinessEmails,
+                        websiteSource,
+                        pages:
+                            Number(pages),
+                    },
+                }
+            );
 
-        setError(message);
+        } catch (err) {
+            console.error(
+                "UPLOAD ERROR:",
+                err
+            );
 
-    } finally {
-        setLoading(false);
-    }
-};
-        return (
+            const message =
+                err.response?.data?.message ||
+                err.response?.data?.error ||
+                err.message ||
+                "Upload failed.";
+
+            setError(message);
+
+        } finally {
+            setLoading(false);
+        }
+    };
+    return (
         <form
             onSubmit={handleStep2Submit}
             className="min-h-screen bg-slate-50 py-10 px-4"
@@ -816,20 +814,20 @@ const handleStep2Submit = async (e) => {
 
                                         {domains.length >
                                             1 && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    removeDomainField(
-                                                        index
-                                                    )
-                                                }
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500 hover:text-red-700"
-                                            >
-                                                <X
-                                                    size={18}
-                                                />
-                                            </button>
-                                        )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeDomainField(
+                                                            index
+                                                        )
+                                                    }
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500 hover:text-red-700"
+                                                >
+                                                    <X
+                                                        size={18}
+                                                    />
+                                                </button>
+                                            )}
 
                                     </div>
 
@@ -918,29 +916,29 @@ const handleStep2Submit = async (e) => {
                             {websiteSource ===
                                 "upload" && (
 
-                                <div className="space-y-3">
+                                    <div className="space-y-3">
 
-                                    <label className="inline-flex items-center px-5 py-3 rounded-lg bg-blue-600 text-white cursor-pointer hover:bg-blue-700 transition">
+                                        <label className="inline-flex items-center px-5 py-3 rounded-lg bg-blue-600 text-white cursor-pointer hover:bg-blue-700 transition">
 
-                                        Upload ZIP File
+                                            Upload ZIP File
 
-                                        <input
-                                            type="file"
-                                            accept=".zip"
-                                            className="hidden"
-                                            onChange={
-                                                handleFileUpload
-                                            }
-                                        />
+                                            <input
+                                                type="file"
+                                                accept=".zip"
+                                                className="hidden"
+                                                onChange={
+                                                    handleFileUpload
+                                                }
+                                            />
 
-                                    </label>
+                                        </label>
 
-                                    <p className="text-xs text-slate-500">
-                                        Maximum file size: 50MB
-                                    </p>
+                                        <p className="text-xs text-slate-500">
+                                            Maximum file size: 50MB
+                                        </p>
 
-                                </div>
-                            )}
+                                    </div>
+                                )}
 
 
                             {/* FILE */}
@@ -948,109 +946,109 @@ const handleStep2Submit = async (e) => {
                             {files.length >
                                 0 && (
 
-                                <div className="space-y-3">
+                                    <div className="space-y-3">
 
-                                    {files.map(
-                                        (
-                                            file,
-                                            index
-                                        ) => (
+                                        {files.map(
+                                            (
+                                                file,
+                                                index
+                                            ) => (
 
-                                            <div
-                                                key={index}
-                                                className="flex justify-between items-center border rounded-lg bg-slate-50 p-3"
-                                            >
+                                                <div
+                                                    key={index}
+                                                    className="flex justify-between items-center border rounded-lg bg-slate-50 p-3"
+                                                >
 
-                                                <div className="flex items-center gap-3">
+                                                    <div className="flex items-center gap-3">
 
-                                                    <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                                                        ZIP
+                                                        <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+                                                            ZIP
+                                                        </div>
+
+                                                        <span className="font-medium text-sm">
+                                                            {
+                                                                file.name
+                                                            }
+                                                        </span>
+
                                                     </div>
 
-                                                    <span className="font-medium text-sm">
-                                                        {
-                                                            file.name
-                                                        }
-                                                    </span>
+
+                                                    <div className="flex items-center gap-4">
+
+                                                        <a
+                                                            href={URL.createObjectURL(
+                                                                file
+                                                            )}
+                                                            download={
+                                                                file.name
+                                                            }
+                                                            className="text-blue-600 hover:text-blue-800"
+                                                        >
+                                                            <Download
+                                                                size={
+                                                                    18
+                                                                }
+                                                            />
+                                                        </a>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={
+                                                                removeUploadedFile
+                                                            }
+                                                            className="text-red-500 hover:text-red-700"
+                                                        >
+                                                            <Trash2
+                                                                size={
+                                                                    18
+                                                                }
+                                                            />
+                                                        </button>
+
+                                                    </div>
 
                                                 </div>
+                                            )
+                                        )}
 
+                                    </div>
+                                )}
 
-                                                <div className="flex items-center gap-4">
-
-                                                    <a
-                                                        href={URL.createObjectURL(
-                                                            file
-                                                        )}
-                                                        download={
-                                                            file.name
-                                                        }
-                                                        className="text-blue-600 hover:text-blue-800"
-                                                    >
-                                                        <Download
-                                                            size={
-                                                                18
-                                                            }
-                                                        />
-                                                    </a>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={
-                                                            removeUploadedFile
-                                                        }
-                                                        className="text-red-500 hover:text-red-700"
-                                                    >
-                                                        <Trash2
-                                                            size={
-                                                                18
-                                                            }
-                                                        />
-                                                    </button>
-
-                                                </div>
-
-                                            </div>
-                                        )
-                                    )}
-
-                                </div>
-                            )}
-
-                                                        {/* =================================================
+                            {/* =================================================
                                 EXISTING WEBSITE URL
                             ================================================= */}
 
                             {websiteSource ===
                                 "url" && (
 
-                                <div>
+                                    <div>
 
-                                    <label className="block text-sm font-medium mb-2">
-                                        Website URL
-                                    </label>
+                                        <label className="block text-sm font-medium mb-2">
+                                            Website URL
+                                        </label>
 
-                                    <Input
-                                        type="url"
-                                        placeholder="https://example.com"
-                                        value={
-                                            websiteUrl
-                                        }
-                                        onChange={
-                                            handleWebsiteUrlChange
-                                        }
-                                    />
-
-                                    {urlError && (
-                                        <p className="text-sm text-red-500 mt-2">
-                                            {
-                                                urlError
+                                        <Input
+                                            type="url"
+                                            placeholder="https://example.com"
+                                            value={
+                                                websiteUrl
                                             }
-                                        </p>
-                                    )}
+                                            onChange={
+                                                handleWebsiteUrlChange
+                                            }
+                                        />
 
-                                </div>
-                            )}
+                                        {urlError && (
+                                            <p className="text-sm text-red-500 mt-2">
+                                                {
+                                                    urlError
+                                                }
+                                            </p>
+                                        )}
+
+                                    </div>
+                                )}
 
 
                             {/* =================================================
@@ -1060,32 +1058,32 @@ const handleStep2Submit = async (e) => {
                             {websiteSource ===
                                 "github" && (
 
-                                <div>
+                                    <div>
 
-                                    <label className="block text-sm font-medium mb-2">
-                                        GitHub Repository URL
-                                    </label>
+                                        <label className="block text-sm font-medium mb-2">
+                                            GitHub Repository URL
+                                        </label>
 
-                                    <Input
-                                        placeholder="https://github.com/username/project"
-                                        value={
-                                            githubUrl
-                                        }
-                                        onChange={
-                                            handleGithubUrlChange
-                                        }
-                                    />
-
-                                    {githubError && (
-                                        <p className="text-sm text-red-500 mt-2">
-                                            {
-                                                githubError
+                                        <Input
+                                            placeholder="https://github.com/username/project"
+                                            value={
+                                                githubUrl
                                             }
-                                        </p>
-                                    )}
+                                            onChange={
+                                                handleGithubUrlChange
+                                            }
+                                        />
 
-                                </div>
-                            )}
+                                        {githubError && (
+                                            <p className="text-sm text-red-500 mt-2">
+                                                {
+                                                    githubError
+                                                }
+                                            </p>
+                                        )}
+
+                                    </div>
+                                )}
 
 
                             {/* =================================================
@@ -1095,18 +1093,18 @@ const handleStep2Submit = async (e) => {
                             {websiteSource ===
                                 "new" && (
 
-                                <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
+                                    <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
 
-                                    <h3 className="font-semibold text-blue-700">
-                                        New Website Development
-                                    </h3>
+                                        <h3 className="font-semibold text-blue-700">
+                                            New Website Development
+                                        </h3>
 
-                                    <p className="text-sm text-slate-600 mt-2">
-                                        Our development team will contact you after your order is confirmed.
-                                    </p>
+                                        <p className="text-sm text-slate-600 mt-2">
+                                            Our development team will contact you after your order is confirmed.
+                                        </p>
 
-                                </div>
-                            )}
+                                    </div>
+                                )}
 
                         </section>
 
@@ -1259,104 +1257,104 @@ const handleStep2Submit = async (e) => {
                             {businessEmails.length >
                                 0 && (
 
-                                <div className="space-y-3">
+                                    <div className="space-y-3">
 
-                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center justify-between">
 
-                                        <h3 className="font-semibold text-slate-800">
-                                            Requested Email Accounts
-                                        </h3>
+                                            <h3 className="font-semibold text-slate-800">
+                                                Requested Email Accounts
+                                            </h3>
 
-                                        <span className="text-xs text-slate-500">
-                                            {
-                                                businessEmails.length
-                                            }{" "}
-                                            requested
-                                        </span>
+                                            <span className="text-xs text-slate-500">
+                                                {
+                                                    businessEmails.length
+                                                }{" "}
+                                                requested
+                                            </span>
 
-                                    </div>
+                                        </div>
 
 
-                                    {businessEmails.map(
-                                        (
-                                            email,
-                                            index
-                                        ) => (
+                                        {businessEmails.map(
+                                            (
+                                                email,
+                                                index
+                                            ) => (
 
-                                            <div
-                                                key={`${email.username}-${index}`}
-                                                className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border rounded-xl p-4 bg-slate-50"
-                                            >
+                                                <div
+                                                    key={`${email.username}-${index}`}
+                                                    className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border rounded-xl p-4 bg-slate-50"
+                                                >
 
-                                                <div>
+                                                    <div>
 
-                                                    <p className="font-semibold text-slate-900">
-                                                        {
-                                                            email.username
-                                                        }
-                                                        @
-                                                        {domains[0] ||
-                                                            "yourdomain.com"}
-                                                    </p>
-
-                                                    <div className="flex flex-wrap gap-2 mt-2">
-
-                                                        <span className="text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-600">
+                                                        <p className="font-semibold text-slate-900">
                                                             {
-                                                                email.quota
-                                                            }{" "}
-                                                            GB
-                                                        </span>
+                                                                email.username
+                                                            }
+                                                            @
+                                                            {domains[0] ||
+                                                                "yourdomain.com"}
+                                                        </p>
 
-                                                        <span className="text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-700">
-                                                            Pending
-                                                        </span>
+                                                        <div className="flex flex-wrap gap-2 mt-2">
+
+                                                            <span className="text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-600">
+                                                                {
+                                                                    email.quota
+                                                                }{" "}
+                                                                GB
+                                                            </span>
+
+                                                            <span className="text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-700">
+                                                                Pending
+                                                            </span>
+
+                                                        </div>
+
+                                                        {email.purpose && (
+                                                            <p className="text-xs text-slate-500 mt-2">
+                                                                Purpose:{" "}
+                                                                {
+                                                                    email.purpose
+                                                                }
+                                                            </p>
+                                                        )}
 
                                                     </div>
 
-                                                    {email.purpose && (
-                                                        <p className="text-xs text-slate-500 mt-2">
-                                                            Purpose:{" "}
-                                                            {
-                                                                email.purpose
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            removeBusinessEmail(
+                                                                index
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 text-sm text-red-500 hover:text-red-700"
+                                                    >
+                                                        <Trash2
+                                                            size={
+                                                                15
                                                             }
-                                                        </p>
-                                                    )}
+                                                        />
+
+                                                        Remove
+                                                    </button>
 
                                                 </div>
+                                            )
+                                        )}
 
+                                    </div>
+                                )}
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        removeBusinessEmail(
-                                                            index
-                                                        )
-                                                    }
-                                                    className="inline-flex items-center gap-1 text-sm text-red-500 hover:text-red-700"
-                                                >
-                                                    <Trash2
-                                                        size={
-                                                            15
-                                                        }
-                                                    />
-
-                                                    Remove
-                                                </button>
-
-                                            </div>
-                                        )
-                                    )}
-
-                                </div>
-                            )}
-
-                                                        {/* =================================================
+                            {/* =================================================
                                 NEW EMAIL REQUEST
                             ================================================= */}
 
                             {remainingEmailAccounts >
-                            0 ? (
+                                0 ? (
 
                                 <div className="border rounded-xl p-5 space-y-5">
 
@@ -1514,7 +1512,7 @@ const handleStep2Submit = async (e) => {
                                         disabled={
                                             !domains[0]?.trim() ||
                                             remainingEmailAccounts <=
-                                                0
+                                            0
                                         }
                                     >
                                         + Request Email
@@ -1593,7 +1591,7 @@ const handleStep2Submit = async (e) => {
 
                         </section>
 
-                                                {/* =================================================
+                        {/* =================================================
                             TERMS MODAL
                         ================================================= */}
 

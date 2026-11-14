@@ -326,7 +326,7 @@ const ServicePage = () => {
             </div >
             <h3 className="text-xl font-medium font-heading text-white mb-3">Fast Setup</h3>
             <p className="text-white">
-              Get your custom email addresses up and running in minutes with our simple 5-step process.
+              Get your website and professional business email up and running with a simple, hassle-free setup.
             </p>
           </div>
           <div className=" bg-gradient-to-br from-[#081B3A] via-[#0A2D5E] to-[#103E7A] p-8 rounded-2xl border border-blue-500/30 shadow-[0_10px_35px_rgba(0,80,255,0.25)] hover:shadow-[0_0_40px_rgba(59,130,246,0.45)]
@@ -339,7 +339,7 @@ const ServicePage = () => {
             </div>
             <h3 className="text-xl font-medium font-heading text-white mb-3">Secure & Reliable</h3>
             <p className="text-white">
-              Bank-level security with email and phone verification to keep your data safe.
+              Keep your website and business communications secure with SSL protection and account verification.
             </p>
           </div>
           <div className="from-[#312E81] via-[#4F46E5] to-[#06B6D4] shadow-[0_25px_80px_rgba(79,70,229,0.35)] rounded-2xl p-8 border border-slate-100 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300">
@@ -348,18 +348,22 @@ const ServicePage = () => {
             <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center mb-8">
               <Mail className="w-6 h-6 text-[#2563EB]" />
             </div>
-            <h3 className="text-xl font-medium font-heading text-white mb-3">6 Email Addresses</h3>
+            <h3 className="text-xl font-medium font-heading text-white mb-3">              Reliable Customer Support
+            </h3>
             <p className="text-white">
-              Create up to 6 custom email addresses for your team with our standard plan.
+             Get assistance when you need it and keep your website and business email services running smoothly.
             </p>
           </div>
         </div>
       </section>
+       
       <h2 className="text-slate-900 text-center text-5xl font-extrabold leading-tight">
         <span className="text-slate-900">Launch, grow and succeed with</span>{" "}
         <span className="bg-gradient-to-r from-blue-600 via-indigo-500 to-cyan-400 bg-clip-text text-transparent">Host-Age</span>
+        < br/>
+        < br/>
       </h2>
-
+              
       <section id="pricing" className="bg-gradient-to-br from-slate-950 via-blue-900 to-cyan-500 py-24 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-3 gap-8 items-center">
@@ -614,7 +618,7 @@ const ServicePage = () => {
                 India
               </p>
               <p className="text-white mt-2">
-                support@Host-Age.com
+                support@Host-Age.in
               </p>
             </div>
 
