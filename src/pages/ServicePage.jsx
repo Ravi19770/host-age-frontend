@@ -23,11 +23,13 @@ export const plans = [
     maxEmails: 1,
     maxPages: 1,
     features: [
-      "1 Website",
+      "1 Website/1 page",
       "1 Domain",
       "1 Email Account",
       "No cPanel Access",
       "Free SSL",
+      "Page Limit/50 MB",
+      "95₹ Additional Email",
       "24×7 Support",
     ],
   },
@@ -43,12 +45,12 @@ export const plans = [
     maxEmails: 6,
     maxPages: 6,
     features: [
-      "1 Website",
+      "1 Website/6 pages",
       "6 Email Accounts",
       "6 Pages",
-      "Free SSL",
+      "Free SSL/Daily Backup",
       "No cPanel Access",
-      "Daily Backup",
+      
       "Priority Support",
       "95₹ Additional Email",
       "192₹ Additional 1GB",
@@ -66,7 +68,7 @@ export const plans = [
     maxEmails: 15,
     maxPages: 12,
     features: [
-      "1 Website",
+      "1 Website/ 12 pages",
       "15 Email Accounts",
       "12 Pages",
       "Free SSL",
@@ -279,7 +281,9 @@ const ServicePage = () => {
               </div>
             </div>
           </div>
+
         )}
+
       </nav>
       <AnimatedTicker />
 
@@ -351,19 +355,19 @@ const ServicePage = () => {
             <h3 className="text-xl font-medium font-heading text-white mb-3">              Reliable Customer Support
             </h3>
             <p className="text-white">
-             Get assistance when you need it and keep your website and business email services running smoothly.
+              Get assistance when you need it and keep your website and business email services running smoothly.
             </p>
           </div>
         </div>
       </section>
-       
+
       <h2 className="text-slate-900 text-center text-5xl font-extrabold leading-tight">
         <span className="text-slate-900">Launch, grow and succeed with</span>{" "}
         <span className="bg-gradient-to-r from-blue-600 via-indigo-500 to-cyan-400 bg-clip-text text-transparent">Host-Age</span>
-        < br/>
-        < br/>
+        < br />
+        < br />
       </h2>
-              
+
       <section id="pricing" className="bg-gradient-to-br from-slate-950 via-blue-900 to-cyan-500 py-24 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-3 gap-8 items-center">
@@ -382,15 +386,7 @@ const ServicePage = () => {
                 {/* Card Content */}
                 <div className="p-10 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300">
                   {/* Icon */}
-                  <div
-                    className={`w-14 h-14 rounded-full flex items-center justify-center mb-6
-                  ${plan.featured
-                        ? "bg-white/20"
-                        : "bg-violet-100 text-violet-700"
-                      }`}
-                  >
-                    HA
-                  </div>
+                  
 
                   {/* Badge */}
                   <div
@@ -417,7 +413,7 @@ const ServicePage = () => {
                   >
                     Reliable Web Hosting That Keeps Your Business Online.
 
-                    Launch your website with secure, high-performance hosting and dependable service — all backed by Host-Age.
+                    Launch your website with secure, high-performance hosting and dependable service,all backed by Host-Age.
 
                   </p>
 
@@ -482,7 +478,7 @@ const ServicePage = () => {
             Simple Pricing
           </h2>
           <div className="text-center mb-8 rounded-2xl">
-            <div className="text-5xl font-bold text-white mb-2">₹2999<span className="text-white">/Year</span></div>
+            <div className="text-5xl font-bold text-white mb-2"><span className="text-white"></span></div>
             <p className="text-white">Everything you need to get started</p>
           </div>
           <ul className="space-y-4 mb-8 text-white">
@@ -524,8 +520,8 @@ const ServicePage = () => {
                 Host-Age
               </h3>
               <p className="mt-3 text-white">
-                Professional email page and Host-Age domain management
-                platform for businesses and creators.
+                Reliable Web Hosting for Your Business
+                Get your website online with reliable web hosting designed for your business.
               </p>
               {/* Social Links */}
               <div className="flex items-center gap-4 mt-6">
@@ -618,7 +614,7 @@ const ServicePage = () => {
                 India
               </p>
               <p className="text-white mt-2">
-                support@Host-Age.in
+                support@host-age.in
               </p>
             </div>
 
@@ -649,7 +645,7 @@ const ServicePage = () => {
             onClick={() => setIsOpen(true)}
             className="fixed bottom-6 right-6 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl transition-all hover:scale-110"
           >
-            HA
+            
           </button>
           */}
 

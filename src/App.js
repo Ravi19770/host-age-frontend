@@ -7,6 +7,7 @@ import LoginPage from "./pages/LoginPage";
 import WelcomePage from "./pages/WelcomePage";
 import Dashboard from "./pages/Dashboard";
 import Ashboard from "./pages/Ashboard/Ashboard";
+import AdminRoute from "./routes/AdminRoutes";
 
 // Registration
 import RegistrationWizard from "./pages/Registration/RegistrationWizardd";
@@ -60,8 +61,10 @@ function App() {
 
       {/* Dashboard */}
       <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/ashboard" element={<Ashboard />} />
-
+     <Route element={<AdminRoute />}>
+  <Route path="/admin" element={<Ashboard />} />
+  <Route path="/ashboard" element={<Ashboard />} />
+</Route>
       {/* Domain */}
       <Route path="/add-domain" element={<AddDomainPage />} />
       <Route path="/existing-domain" element={<ExistingDomain />} />
@@ -111,6 +114,9 @@ function App() {
         path="/dashboard/add-domain"
         element={<AddDomainPages />}
       />
+     
+
+  {/* Owner-only Admin Dashboard */}
 
 
 

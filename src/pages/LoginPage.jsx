@@ -83,9 +83,16 @@ const handleSubmit = async (e) => {
 
     // 6. Redirect after successful login
     // Keep your existing admin redirect separate if required.
-    navigate("/dashboard", {
-      replace: true,
-    });
+   // 6. Redirect based on user role
+if (loggedInUser?.role?.toUpperCase() === "ADMIN") {
+  navigate("/ashboard", {
+    replace: true,
+  });
+} else {
+  navigate("/dashboard", {
+    replace: true,
+  });
+}
 
   } catch (err) {
     console.error(

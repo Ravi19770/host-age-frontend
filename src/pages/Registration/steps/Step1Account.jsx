@@ -66,9 +66,14 @@ const Step1Account = ({ data, setData, nextStep }) => {
   // Validation
   // -----------------------------
   const validateForm = () => {
-    if (!formData.name.trim()) {
+    const firstName = formData.firstName?.trim() || "";
+    const lastName = formData.lastName?.trim() || "";
+
+    if (!firstName || !lastName) {
       return "Full name is required.";
     }
+
+
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -126,6 +131,8 @@ const Step1Account = ({ data, setData, nextStep }) => {
 
     setOtpLoading(true);
 
+
+
     try {
       const { data } = await axios.post(
         `${API_URL}/api/send-email-otp`,
@@ -179,6 +186,7 @@ const Step1Account = ({ data, setData, nextStep }) => {
         {
           email: formData.email.trim().toLowerCase(),
           otp,
+
         }
       );
 
@@ -224,7 +232,10 @@ const Step1Account = ({ data, setData, nextStep }) => {
 
     try {
       const payload = {
-        fullName: formData.name.trim(),
+
+        ...formData,
+        fullName: `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim(),
+
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
         password: formData.password,
@@ -395,37 +406,37 @@ const Step1Account = ({ data, setData, nextStep }) => {
 
             </div>
 
-            {emailOtpSent && !emailVerified && (
 
-              <div className="flex gap-3 mt-4">
+            {emailOtpSent && !emailVerified && (
+              <div className="mt-2 inline-flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 p-2">
 
                 <Input
                   maxLength={6}
-                  placeholder="Enter OTP"
+                  inputMode="numeric"
+                  placeholder="OTP"
                   value={emailOtp}
+                  className="h-8 w-24 bg-white text-center text-sm tracking-widest"
                   onChange={(e) => {
                     setError("");
                     setSuccess("");
-                    setEmailOtp(e.target.value);
+                    setEmailOtp(
+                      e.target.value.replace(/\D/g, "").slice(0, 6)
+                    );
                   }}
                 />
 
                 <Button
                   type="button"
                   onClick={verifyEmailOtp}
-                  disabled={
-                    otpLoading ||
-                    emailOtp.length !== 6
-                  }
+                  disabled={otpLoading || emailOtp.length !== 6}
+                  className="h-8 px-3 text-xs"
                 >
-                  {otpLoading
-                    ? "Verifying..."
-                    : "Verify"}
+                  {otpLoading ? "..." : "Verify"}
                 </Button>
 
               </div>
-
             )}
+
 
             {emailVerified && (
               <p className="text-green-600 text-sm mt-3 font-medium">
