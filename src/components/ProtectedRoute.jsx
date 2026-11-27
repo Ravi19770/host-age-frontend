@@ -1,13 +1,17 @@
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 
-export const ProtectedRoute = ({ children }) => {
+import React from "react";
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl font-semibold text-slate-600">Loading...</div>
+        <div className="text-xl font-semibold text-slate-600">
+          Loading your account...
+        </div>
       </div>
     );
   }
@@ -16,5 +20,7 @@ export const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  return children;
+  return children || <Outlet />;
 };
+
+export default ProtectedRoute;
