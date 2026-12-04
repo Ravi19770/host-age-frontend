@@ -11,7 +11,6 @@ import {
     Mail,
     Phone,
     Building,
-    MapPin,
     Globe,
     Ticket,
     ShieldCheck,
@@ -59,7 +58,6 @@ const Billing = () => {
     });
     const {
         termsAccepted,
-        setTermsAccepted,
         showTermsModal,
         openTermsModal,
         closeTermsModal,
@@ -110,8 +108,6 @@ const Billing = () => {
             alert("Invalid Coupon");
         }
     };
-    const API_URL = process.env.REACT_APP_API_URL;
-
     console.log("Selected Plan:", selectedPlan);
 
     const handlePayment = async () => {
@@ -134,6 +130,16 @@ const Billing = () => {
         if (!formData.city) return alert("Enter City");
         if (!formData.address) return alert("Enter Address");
         if (!formData.postalCode) return alert("Enter Postal Code");
+
+        // Read the authenticated session once and reuse it for both API calls.
+        const token = localStorage.getItem("token");
+
+        if (!token || token === "null" || token === "undefined") {
+            alert("Your session has expired. Please log in again.");
+            navigate("/login", { state: { from: location } });
+            return;
+        }
+
         console.log("Payment Payload:", {
             amount: total,
             plan: selectedPlan,
@@ -149,7 +155,7 @@ const Billing = () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    Authorization: `Bearer ${token}`,
                     "Idempotency-Key": idempotencyKey,
                 },
                 body: JSON.stringify({
@@ -165,10 +171,20 @@ const Billing = () => {
                 }),
             });
 
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
+
+            if (res.status === 401) {
+                alert("Your login session is invalid or expired. Please log in again.");
+                navigate("/login", { state: { from: location } });
+                return;
+            }
 
             if (!res.ok || !data.success || !data.order) {
-                throw new Error(data.message || "Unable to create payment order");
+                throw new Error(data.message || `Unable to create payment order (HTTP ${res.status})`);
+            }
+
+            if (!window.Razorpay) {
+                throw new Error("Razorpay Checkout did not load. Please refresh the page and try again.");
             }
 
             const options = {
@@ -198,7 +214,7 @@ const Billing = () => {
                                 method: "POST",
                                 headers: {
                                     "Content-Type": "application/json",
-                                    Authorization: `Bearer ${localStorage.getItem("token")}`,
+                                    Authorization: `Bearer ${token}`,
                                 },
                                 body: JSON.stringify({
                                     razorpay_payment_id: response.razorpay_payment_id,
@@ -208,16 +224,27 @@ const Billing = () => {
                             }
                         );
 
-                        const result = await verify.json();
+                        const result = await verify.json().catch(() => ({}));
+
+                        if (verify.status === 401) {
+                            alert("Your login session expired during payment verification. Please log in and contact support with your Razorpay payment ID.");
+                            return;
+                        }
 
                         if (!verify.ok || !result.success) {
                             throw new Error(
-                                result.message || "Payment verification failed"
+                                result.message || `Payment verification failed (HTTP ${verify.status})`
                             );
                         }
 
-                        navigate(`/payment-success/${result.payment.paymentId}`);
+                        const paymentId = result.payment?.paymentId;
+                        if (paymentId) {
+                            navigate(`/payment-success/${paymentId}`);
+                        } else {
+                            navigate("/payment-success");
+                        }
                     } catch (error) {
+                        console.error("Payment verification error:", error);
                         alert(error.message || "Payment verification failed");
                     }
                 },
@@ -243,9 +270,9 @@ const Billing = () => {
 
         } catch (err) {
 
-            console.log(err);
+            console.error("Payment order error:", err);
 
-            alert("Server Error");
+            alert(err.message || "Unable to start payment. Please try again.");
 
         } finally {
 
@@ -620,7 +647,7 @@ const Billing = () => {
                                 </span>
 
                                 <span className="text-blue-700">
-                                    {currencySymbol}{total.toFixed(2)}
+                                    {currencySymbol}{subtotal.toFixed(2)}
                                 </span>
 
                             </div>
@@ -633,7 +660,7 @@ const Billing = () => {
 
                                 <span className="text-green-600">
 
-                                    - ₹{discount}
+                                    - {currencySymbol}{discount.toFixed(2)}
 
                                 </span>
 
@@ -649,7 +676,7 @@ const Billing = () => {
 
                                 <span>
 
-                                    ₹{gstAmount.toFixed(2)}
+                                    {currencySymbol}{gstAmount.toFixed(2)}
 
                                 </span>
 
@@ -663,7 +690,7 @@ const Billing = () => {
 
                                 <span className="text-blue-700">
 
-                                    ₹{total.toFixed(2)}
+                                    {currencySymbol}{total.toFixed(2)}
 
                                 </span>
 
@@ -811,7 +838,7 @@ const Billing = () => {
                         >
                             {loading
                                 ? "Processing..."
-                                : `Pay ₹${total.toFixed(2)}`}
+                                : `Pay ${currencySymbol}${total.toFixed(2)}`}
                         </button>
 
                     </div>
