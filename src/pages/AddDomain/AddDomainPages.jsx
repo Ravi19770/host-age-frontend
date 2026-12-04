@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { CheckCircle2, Menu, X } from "lucide-react";
+import { CheckCircle2, Menu, X, Mail } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { createEmailRequest } from "../../services/EmailPageService";
 
 import StepIndicator from "./components/StepIndicator";
 import DomainStep from "./components/DomainStep";
@@ -8,9 +9,6 @@ import WebsiteSourceStep from "./components/WebsiteSourceStep";
 import ConfigurationStep from "./components/ConfigurationStep";
 import ReviewStep from "./components/ReviewStep";
 import ThemeToggle from "../../components/ThemeToggle";
-import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
-import API_URL from "../../config/api";
 
 import { uploadDomain } from "../../services/domainService";
 
@@ -46,8 +44,15 @@ export default function AddDomainPages() {
   const [success, setSuccess] =
     useState(false);
 
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [createEmail, setCreateEmail] = useState(true);
+  const [emailUsername, setEmailUsername] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [emailRequestLoading, setEmailRequestLoading] = useState(false);
+  const [emailRequestResult, setEmailRequestResult] = useState(null);
 
 
   const handleDomainNext = (
@@ -86,74 +91,114 @@ export default function AddDomainPages() {
     String(planName).toUpperCase() === "FREE";
 
   const handleSubmit = async () => {
-try {
-setLoading(true);
-setError("");
+    try {
+      setLoading(true);
+      setError("");
 
 
-const response = await uploadDomain({
-  domain,
-  websiteSource,
-  websiteUrl:
-    websiteSource === "url" ? websiteUrl : "",
-  githubUrl:
-    websiteSource === "github" ? githubUrl : "",
-  pages,
-  websiteFile:
-    websiteSource === "zip" ? websiteFile : null,
-  plan: selectedPlan,
-});
+      const response = await uploadDomain({
+        domain,
+        websiteSource,
+        websiteUrl:
+          websiteSource === "url" ? websiteUrl : "",
+        githubUrl:
+          websiteSource === "github" ? githubUrl : "",
+        pages,
+        websiteFile:
+          websiteSource === "zip" ? websiteFile : null,
+        plan: selectedPlan,
+      });
 
-console.log("Domain upload response:", response);
+      console.log("Domain upload response:", response);
 
-// FREE plan: skip payment only after backend confirmation.
-if (isFreePlan) {
-  const hostingStatus = String(
-    response?.hostingStatus || ""
-  ).toLowerCase();
+      // FREE plan: skip payment only after backend confirmation.
+      // FREE PLAN
+      if (isFreePlan) {
+        const hostingStatus = String(
+          response?.hostingStatus || ""
+        ).toLowerCase();
 
-  if (
-    hostingStatus !== "active" &&
-    hostingStatus !== "success"
-  ) {
-    throw new Error(
-      response?.message ||
-        "Domain received, but hosting is not confirmed by the server."
-    );
-  }
+        if (
+          hostingStatus !== "active" &&
+          hostingStatus !== "success"
+        ) {
+          throw new Error(
+            response?.message ||
+            "Domain hosting is not confirmed."
+          );
+        }
 
-  setSuccess(true);
-  return;
-}
+        // Submit email request only after domain confirmation.
+        if (createEmail && emailUsername.trim()) {
+          setEmailRequestLoading(true);
 
-// PAID plans: open payment only once.
-navigate("/payment", {
-  state: {
-    domain,
-    websiteSource,
-    websiteUrl:
-      websiteSource === "url" ? websiteUrl : "",
-    githubUrl:
-      websiteSource === "github" ? githubUrl : "",
-    pages,
-    plan: selectedPlan,
-    domainResponse: response,
-  },
-});
+          try {
+            const emailResponse = await createEmailRequest({
+              domain,
+              username: emailUsername.trim(),
+              quota: 5,
+              purpose: "Business email",
+            });
+
+            setEmailRequestResult(emailResponse);
+
+          } catch (emailErr) {
+            console.error("Email request error:", emailErr);
+
+            setEmailError(
+              emailErr.response?.data?.message ||
+              "Domain added, but email request could not be submitted."
+            );
+
+            // Domain is already added. Do not report domain upload as failed.
+          } finally {
+            setEmailRequestLoading(false);
+          }
+        }
 
 
-} catch (err) {
-console.error("Add domain error:", err);
+        setSuccess(true);
+        return;
+      }
 
-setError(
-  err.message || "Unable to add domain."
-);
+      // PAID plans: open payment only once.
+      if (response) {
+        navigate("/payment", {
+          state: {
+            domain,
+            websiteSource,
+            websiteUrl:
+              websiteSource === "url" ? websiteUrl : "",
+            githubUrl:
+              websiteSource === "github" ? githubUrl : "",
+            pages,
+            plan: selectedPlan,
+            domainResponse: response,
+
+            emailRequest: createEmail
+              ? {
+                domain,
+                username: emailUsername.trim(),
+                quota: 5,
+                purpose: "Business email",
+              }
+              : null,
+          },
+        });
+      }
+
+    } catch (err) {
+      console.error("Add domain error:", err);
+
+      setError(
+        err.message || "Unable to add domain."
+      );
 
 
-} finally {
-setLoading(false);
-}
-};
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
   if (success) {
@@ -412,6 +457,98 @@ setLoading(false);
                 handleSubmit
               }
             />
+          )}
+
+          {step === 4 && (
+            <>
+              {/* BUSINESS EMAIL REQUEST */}
+              <div className="mb-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
+
+                <div className="flex items-center gap-3">
+                  <Mail className="text-blue-600" size={22} />
+
+                  <div>
+                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                      Business Email Account
+                    </h3>
+
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Request a business email for your domain.
+                    </p>
+                  </div>
+                </div>
+
+                <label className="mt-5 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={createEmail}
+                    onChange={(e) => {
+                      setCreateEmail(e.target.checked);
+                      setEmailError("");
+                    }}
+                  />
+                  Create a business email account
+                </label>
+
+                {createEmail && (
+                  <div>
+                    <label className="mt-4 block text-sm font-medium">
+                      Email username
+                    </label>
+
+                    <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700">
+                      <input
+                        type="text"
+                        value={emailUsername}
+                        onChange={(e) => {
+                          setEmailUsername(
+                            e.target.value
+                              .toLowerCase()
+                              .replace(/[^a-z0-9._-]/g, "")
+                          );
+                          setEmailError("");
+                        }}
+                        placeholder="sales"
+                        className="min-w-0 flex-1 bg-transparent p-3 outline-none"
+                      />
+
+                      <span className="bg-slate-100 px-3 py-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        @{domain}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-xs text-slate-500">
+                      Your email address: {emailUsername || "username"}@{domain}
+                    </p>
+
+                    {emailError && (
+                      <p className="mt-2 text-sm text-red-600">
+                        {emailError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* REVIEW STEP */}
+              <ReviewStep
+                domain={domain}
+                websiteSource={websiteSource}
+                websiteUrl={websiteUrl}
+                githubUrl={githubUrl}
+                websiteFile={websiteFile}
+                loading={loading || emailRequestLoading}
+                error={error}
+                onBack={() => {
+                  setError("");
+                  setStep(3);
+                }}
+                onSubmit={handleSubmit}
+              />
+            </>
+
+
+
           )}
         </div>
       </div>
